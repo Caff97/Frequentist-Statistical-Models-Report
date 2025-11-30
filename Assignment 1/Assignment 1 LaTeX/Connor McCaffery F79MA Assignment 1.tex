@@ -1,0 +1,310 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{helvet}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb}
+\usepackage{setspace}
+\usepackage{graphicx, caption, float}
+\onehalfspacing
+%%%%%%%%%%
+%%%%%%%%%%
+
+% Titles
+\title{F79MA Statistical Models A Assignment 1}
+\author{Connor McCaffery H00190287}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\section{Introduction}
+
+In this report, we investigate the practical applicability of the maximum likelihood estimator (MLE), denoted by $\hat{\theta}$. Our approach combines theoretical analysis with simulation studies conducted in R to evaluate its performance. The focus of this study is on determining whether a continuous probability distribution can effectively model heavy-tailed risks, including sudden market crashes, large insurance claims, and operational losses. \\
+
+The distribution examined in this report is defined by the probability density function (PDF):
+\[
+f(x; \theta) = \frac{1}{2} \exp(-|x - \theta|), \quad \theta \in \mathbb{R}, \; -\infty < x < \infty,
+\]
+where $\theta$ serves as the location parameter. \\
+
+When modeling financial and operational risks, no single method applies universally. Choosing an appropriate model requires careful consideration of both the characteristics of the data and the intended application of the model. Operational risk models are tools that assist firms in measuring, monitoring, and understanding potential risks, providing a foundation for informed decision-making at senior management levels. This report contributes to risk analysis by exploring statistical estimation techniques, and in particular, maximum likelihood estimation. Additionally, we examine the construction of confidence intervals and assess estimator performance through numerical experiments in R. \\
+
+The findings aim to offer insights into current practices within the financial sector and identify areas for methodological improvement, many of which may also be relevant to risk modeling in other industries.
+
+\section{Mathematical Derivations}
+
+%%%%% start of refined mathematical derivations
+The first step in our analysis is to consider the likelihood function. The PDF is a function of the data, conditioned on the parameter of interest $\theta$. In contrast, the likelihood function treats the data as fixed and expresses the probability of observing that data as a function of $\theta$. The main assumption needed for the following to hold is that the random sample $\underline{x} = (x_1, x_2, ..., x_n)$ is independent and identically distributed. Then, we have:
+\[
+L(\theta; \underline{x}) = L(\theta) = \prod_{i=1}^{n} f_X(x_i;\theta).
+\]
+In other words, the likelihood function quantifies how well our model explains the observed data for different values of $\theta$. \\
+
+From this, we define the log-likelihood function, which is simply the natural logarithm of the likelihood function and is denoted by:
+\[
+l(\theta; \underline{x}) = l(\theta) = \log(L(\theta)).
+\]
+Working with the log-likelihood is often preferable because it usually simplifies the algebraic manipulation and differentiation involved in maximising the likelihood. Since log is an increasing function, maximising the log-likelihood is equivalent to maximising the likelihood itself. The value of $\theta$ that maximises this function is the MLE, denoted by $\hat{\theta}$, which corresponds to the parameter value that makes the observed data have the largest probability. Although the MLE is often more computationally intensive to obtain than the method of moments estimator (MME), it typically provides a more efficient and consistent estimator. \\
+
+Next, we consider the score function, defined as the first partial derivative of the log-likelihood function with respect to $\theta$, denoted by:
+\[
+U(\theta) = \frac{\partial}{\partial{\theta}} l(\theta)
+\]
+Setting the score function equal to zero allows us to solve for the MLE, $\hat{\theta}$, in a manner similar to how one finds critical points in calculus. \\
+
+One of the key quantities in this analysis is the Fisher information, $I(\theta)$, which measures the amount of information that the data provide about the parameter $\theta$. The Fisher information is itself a function of $\theta$ and plays a central role in determining the precision of an estimator. Its derivation requires certain regularity assumptions to hold. Specifically, regularity assumption A1 requires that the PDF and its first derivative with respect to $\theta$ be continuous in both the data and the parameter. A stronger condition, regularity assumption A2, requires that the first and second derivatives with respect to $\theta$ exist and are continuous. Under these assumptions, the Fisher information can also be obtained by taking the expected value of the squared score function, which in this case will provide a more convenient route to computation. \\
+
+Finally, this chapter concludes with an examination of the Cramer–Rao Lower Bound (CRLB), a fundamental result that establishes a lower bound on the variance of any unbiased estimator of $\theta$ and is denoted by:
+\[
+\operatorname{Var}(T(\underline{X})) \geq \frac{1}{I(\theta)},
+\]
+where $T(\underline{X})$ is any unbiased estimator of $\theta$. \\
+A natural question one may ask; \textit{is our choice of estimator the best possible one?}\\ The CRLB provides the smallest possible variance that an unbiased estimator can have, and it is essential for assessing the efficiency of estimators and determining whether an unbiased estimator achieves the minimum possible variance. If our estimator attains the CRLB, then it is the best possible estimator for our parameter of interest. 
+%%%%% end of refined mathematical derivations
+
+
+\subsection{The Likelihood and Log-likelihood}
+
+%%%%% start of refined likelihood and loglikelihood
+The likelihood function describes how likely different values of the parameter $\theta$ are, given the observed sample $\underline{x} = (x_1, x_2, \dots, x_n)$. It is obtained by taking the product of the individual probability density functions evaluated at each observed data point, assuming that the observations are independent and identically distributed (i.i.d.). For the given distribution, the likelihood function is therefore
+
+\[
+L(\theta; \underline{x}) = \prod_{i=1}^{n} f_X(x_i;\theta) = \left(\tfrac{1}{2}\right)^n \exp\!\left(- \sum_{i=1}^{n} |x_i - \theta|\right).
+\]
+
+Here, notice that the constant term $\left(\tfrac{1}{2}\right)^n$ will vanish in our analysis of the MLE, while the exponential term captures how the likelihood decreases as the absolute deviations $|x_i - \theta|$ increase. The parameter $\theta$ controls the location of the distribution, determining how well the model fits the observed data.
+
+To simplify maximising this function, it is much easier to work with the log-likelihood function, which is the natural logarithm of the likelihood function. Taking the logarithm converts products into sums and exponential terms into linear expressions, making the function easier to differentiate. The log-likelihood is given by:
+
+\[ l(\theta; \underline{x}) = \log(L(\theta; \underline{x})) = -n \log(2) - \sum_{i=1}^{n} |x_i - \theta|.
+\]
+
+In this expression, the term $-n \log(2)$ is a constant with respect to $\theta$ and therefore does not affect the location of the maximum. The summation term $\sum_{i=1}^{n} |x_i - \theta|$ captures how the total absolute deviation between the data and $\theta$ changes. Maximising $l(\theta)$ with respect to $\theta$ will yield the MLE, denoted by $\hat{\theta}$ - we will come to this in a later section.
+%%%%% end of refined likelihood and loglikelihood
+
+%%%%% start of refined score inf crlb
+\subsection{The Score Function, Fisher Information and Cramer-Rao Lower Bound}
+
+The score function is the first partial derivative of the log-likelihood with respect to the parameter $\theta$. Note that for the regularity assumptions to hold, $x_i \neq \theta \quad \text{for} \quad i=1,...,n$, since the absolute value function is not differentiable at zero. Therefore, we have:
+\[
+U(\theta) = \frac{\partial}{\partial \theta} l(\theta) = - \sum_{i=1}^{n} \frac{\partial}{\partial \theta} |x_i - \theta|
+= \sum_{i=1}^{n} \operatorname{sign}(x_i - \theta). \tag{1}
+\]
+
+The Fisher information quantifies how much information the sample provides about the parameter $\theta$. It can be computed in several ways, but in this case, it is most convenient to use the expectation of the squared score function. First, let $X$ denote a single random observation defined by $X = \operatorname{sign}(x - \theta)$. Then we have
+
+\[
+\mathbb{E}[X] = (1 \times 0.5) + (-1 \times 0.5) = 0, \quad \text{and}
+\]
+\[
+\mathbb{E}[X^2] = (1^2 \times 0.5) + ((-1)^2 \times 0.5) = 1.
+\]
+Since the $X_i$ are independent and identically distributed, it follows from the linearity of expectation that:
+\[
+I(\theta) = \mathbb{E}[U(\theta)^2] = \mathbb{E}\!\left[\left(\sum_{i=1}^{n} X_i\right)^2\right]
+= \sum_{i=1}^{n} \mathbb{E}[X_i^2] 
+= n.
+\]
+Thus, the Fisher information for a sample of size $n$ is $I(\theta) = n$.
+
+The Cramer-Rao Lower Bound (CRLB) establishes a theoretical lower bound on the variance of any unbiased estimator of $\theta$. In our case, it can be defined by:
+\[
+\operatorname{Var}(\hat{\theta}) \geq \frac{1}{I(\theta)} = \frac{1}{n}.
+\]
+This result implies that no unbiased estimator of $\theta$ can have a variance smaller than $\tfrac{1}{n}$.
+%%%%% end of refined score inf crlb
+
+%%%%% start of refined mle
+\subsection{The Maximum Likelihood Estimator}
+
+The maximum likelihood estimator (MLE) $\hat{\theta}$ is obtained by setting the score function equal to zero and solving for $\theta$. From (1), the score function is:
+
+\[
+U(\theta) = \sum_{i=1}^{n} \operatorname{sign}(x_i - \theta).
+\]
+
+Setting this equal to zero gives:
+\[
+\sum_{i=1}^{n} \operatorname{sign}(x_i - \hat{\theta}) = 0.
+\]
+
+This equation implies that there must be an equal number of sample observations greater than $\hat{\theta}$ as there are less than $\hat{\theta}$. Since the $\operatorname{sign}$ function only takes the values $1$ and $-1$, the sum can only equal zero when the number of positive and negative terms are the same. Therefore, the only value of $\hat{\theta}$ that satisfies this condition is the sample median. Hence, the MLE is given by
+\[
+\hat{\theta} = \operatorname{median}(\underline{x}).
+\]
+
+The median is therefore the maximum likelihood estimator of the location parameter $\theta$ for this distribution. Moreover, $\hat{\theta}$ is an unbiased estimator of $\theta$, since $\mathbb{E}[\hat{\theta}] = \theta$. Its variance is equal to $\tfrac{1}{n}$ (ref 2), which attains the CRLB. This means that $\hat{\theta}$ attains the minimum possible variance among all unbiased estimators of $\theta$.
+
+Since $\hat{\theta}$ is unbiased and attains the CRLB, this means that $\hat{\theta}$ makes the best possible use of the available data in estimating $\theta$, and no other unbiased estimator can perform better in terms of mean squared error (MSE). This property highlights the strength of the MLE in this setting, particularly when modelling heavy-tailed data where robustness to outliers is desirable.
+%%%%% end of refined mle
+
+%%%%% start of refined R
+\section{Simulations in R}
+
+\subsection{Single Simulated Sample from PDF}
+In this section, we focus on the simulation-based component of the analysis. Using R, we simulated a random sample of size $n = 100$ from the specified PDF. From previous derivations, we know that the MLE for the location parameter $\theta$ is the sample median. By ordering the simulated data and taking its median, we obtain
+\[
+\text{Quantity1} = \hat{\theta} = 1.1301.
+\]
+This value represents the estimate of $\theta$ that maximises the likelihood function, and thus it is the most likely value of the parameter given the observed data.
+
+\vspace{0.5em}
+
+Substituting the MLE $\hat{\theta}$ into the log-likelihood function yields
+\[
+\text{Quantity2} = l(\hat{\theta})= -150.9254.
+\]
+Figure~\ref{fig:Q5_graph} below illustrates the shape of the log-likelihood function. It is evident that the maximum occurs at $\theta = 1.1301$, consistent with our MLE result.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\textwidth]{Q5_graph.png}
+	\caption{Graph of the Log-Likelihood Function}
+	\label{fig:Q5_graph}
+\end{figure}
+
+\subsection{Confidence Intervals}
+A key property of the MLE is its asymptotic normality. As the sample size $n \to \infty$, the distribution of the MLE approaches a normal distribution:
+\[
+\frac{\hat{\theta} - \theta}{\sqrt{I(\theta)^{-1}}} \sim N(0, 1),
+\]
+where $I(\theta)$ denotes the Fisher information. Using this asymptotic result, we can construct an approximate $90\%$ confidence interval for $\theta$ based on our sample:
+
+\[
+(0.9656, 1.2946),
+\]
+with the lower bound $\text{Quantity3} = 0.9656$ and upper bound $\text{Quantity4} = 1.2946$. That is, if we were to repeat this simulation many times, we would expect the true value of $\theta$ to lie within this interval 90\% of the time. \\
+
+Another important result to consider in this report is the deviance function. This function measures how close a value $\theta$ is from the MLE $\hat{\theta}$ by comparing the likelihoods at $\theta$ and $\hat{\theta}$. The deviance is denoted by:
+\[
+D(\theta) = 2[l(\hat{\theta}) - l(\theta)]. 
+\]
+As $n \to \infty$, the deviance converges to a $\chi^2_1$ distribution. Suppose $\chi^2_1(0.1)$ is such that
+\[
+\mathbb{P}(\chi^2_1 > \chi^2_1(0.1)) = 0.1,
+\]
+then an approximate 90\% confidence interval for $\theta$ is:
+\[
+\{\theta : D(\theta) < \chi^2_1(0.1)\}.
+\]
+So we can use the asymptotic distribution of the deviance statistic to construct another approximate $90\%$ confidence interval:
+\[
+(0.9970, 1.2693),
+\]
+Where $\text{Quantity5} = 0.9970$ is the lower bound and $\text{Quantity6} = 1.2693$ is the upper bound of this confidence interval. The deviance-based CI is slightly narrower than the asymptotic normality of the MLE CI. This narrower interval suggests a more precise estimate of $\theta$, while the wider asymptotic normal CI reflects greater uncertainty in the parameter estimate. A firm that is more risk-averse may prefer the wider asymptotic CI, as it more conservatively accounts for potential variability. Notice that neither of these CI's contains the true value of $\theta = 0.9263$, but in practice we would never truly know this value. Considering that these are only a 90\% CI's, this is not a huge issue as the true value could be outwith the intervals by sampling error. 
+
+\subsection{Error of the MLE}
+
+To further evaluate the MLE, we simulated $1000$ independent samples of size $n = 100$. Using these repeated simulations, we estimated the bias, variance, and mean squared error (MSE) of the MLE. The results are summarised in the table below:
+
+\begin{table}[h!]
+\centering
+\caption{Estimator Properties}
+\begin{tabular}{l c}
+\hline
+\textbf{Property} & \textbf{Value} \\
+\hline
+Bias     & 0.0018 \\
+Variance & 0.0109 \\
+MSE      & 0.0109 \\
+\hline
+\end{tabular}
+\end{table}
+
+One way to calculate the MSE is:
+\[
+\operatorname{MSE}(\hat{\theta}) = \operatorname{Var}(\hat{\theta}) + \operatorname{Bias}(\hat{\theta})^2.
+\]
+Notice that the bias is extremely small (almost zero), so the MSE is almost equal to the variance, which indicates that the MLE is effectively unbiased. However, it is theoretically an unbiased estimator for $\theta$ and hence, we can conclude that the MLE provides an accurate and reliable estimate of $\theta$. The small bias may arise from sampling noise, for example. 
+
+We can also compare these results with the CRLB for another unbiased estimator from an independent sample of size $n$ from the PDF. Consider the sample mean, $\bar{X}$. We know that this is an unbiased estimator as $\mathbb{E}(\bar{X}) = \mathbb{E}(X) = \theta$. Therefore the sample mean will also have the same lower bound as the sample median, by the CRLB. 
+
+
+
+The Fisher information is $I(\theta) = \tfrac{n}{2}$. Consequently, the variance of the sample mean from this PDF is given by
+\[
+\operatorname{Var}(\bar{X}) = \frac{2}{n}.
+\]
+If we let $\bar{X}$ denote the sample mean, then $\bar{X}$ does not attain this bound. Therefore, within the class of smooth unbiased estimators, $\bar{X}$ is not as efficient as the sample median in terms of mean squared error performance. An important comparison to make is that even though the sample mean and the sample median are both unbiased, the sample median attains the CRLB and is thus the most efficient estimator of $\theta$. This only strengthens our argument in favour of the use of the MLE in practical applications. \\
+
+\subsection{Bias, Variance, and MSE as n Increases}
+
+Finally, we examine how the bias, variance, and MSE behave as the sample size $n$ increases. Using R, we repeated the simulation procedure for progressively larger values of $n$. The following figures illustrate how each measure changes with sample size.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\textwidth]{Q10_graphBIAS.png}
+	\caption{Bias of the MLE as Sample Size Increases}
+	\label{fig:Q10_graphBIAS}
+\end{figure}
+
+Figure~\ref{fig:Q10_graphBIAS} shows that the bias fluctuates around, but very close to, zero for small samples but converges to zero as $n$ increases. This confirms that the MLE is asymptotically unbiased. This is an essential property of a good estimator.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\textwidth]{Q10_graphVAR.png}
+	\caption{Variance of the MLE as Sample Size Increases}
+	\label{fig:Q10_graphVAR}
+\end{figure}
+
+From Figure~\ref{fig:Q10_graphVAR}, it is evident that the variance decreases toward zero as $n$ grows, demonstrating the consistency of the MLE.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\textwidth]{Q10_graphMSE.png}
+	\caption{Mean Squared Error of the MLE as Sample Size Increases}
+	\label{fig:Q10_graphMSE}
+\end{figure}
+
+Finally, Figure~\ref{fig:Q10_graphMSE} shows the MSE, which closely follows the same trend as the variance. Since the bias is negligible, the MSE is nearly identical to the variance. These results confirm that the MLE is both unbiased and consistent, and that it remains an efficient estimator as the sample size increases. That is, we have shown that the sample median is optimally efficient as it has the smallest possible variance (i.e. attains the CRLB) whilst being asymptotically unbiased. 
+
+%%%%% end of refined R
+
+%%%%% start of refined conclusion
+\section{Conclusion}
+
+In this report, we have investigated the properties and practical suitability of the maximum likelihood estimator (MLE) $\hat{\theta}$ for the location parameter $\theta$ of the given probability density function (PDF). The theoretical analysis, supported by the derivation of the Fisher information and the Cramer-Rao Lower Bound (CRLB), demonstrates that the MLE is unbiased (particularly asymptotically), efficient, and asymptotically normal. One particularly interesting result we obtained was that an unbiased estimator may necessarily be better than other unbiased estimators.
+
+Through simulation studies, we confirmed that the bias, variance, and mean squared error (MSE) of the estimator all converge to zero as the sample size $n$ increases, which is consistent with asymptotic properties. Furthermore, the construction of $90\%$ confidence intervals using both the asymptotic normality and deviance approaches showed reliable coverage properties, especially for large sample sizes. These findings reinforce the robustness and practical reliability of the MLE in estimating the location parameter $\theta$ of this distribution.
+
+Importantly, we have shown that the MLE attains the CRLB in this case, meaning that it achieves the minimum possible variance among all unbiased estimators. In addition, no other unbiased estimator can perform better in terms of efficiency for this parameter. This result, combined with the MLE’s asymptotic normality and consistency, establishes it as the optimal estimator for the location parameter $\theta$ of this PDF.
+
+Overall, both theoretical and simulation evidence confirm that the MLE is mathematically sound and also effective in practice. Its convergence properties, efficiency, and attainment of the CRLB make it a robust and optimal choice for frequentist inference, particularly when investigating how estimator performance improves as the sample size grows.
+
+%%%%% end of refined conclusion
+\section{Appendix}
+
+\subsection{Table of Quantites}
+\begin{table}[h!]
+\centering
+\caption{Table of Quantities and Values}
+\begin{tabular}{l c}
+\hline
+\textbf{Quantity} & \textbf{Value} \\
+\hline
+Quantity 1  & 1.1301  \\
+Quantity 2  & -150.9254  \\
+Quantity 3  & 0.9656  \\
+Quantity 4  & 1.2946  \\
+Quantity 5  & 0.9970  \\
+Quantity 6  & 1.2693  \\
+Quantity 7  & 0.0018  \\
+Quantity 8  & 0.0109  \\
+Quantity 9  & 0.0109  \\
+Quantity 10 & 0.01 (dependent on n) \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{References}
+
+(1) Bonetto, F. (2021). MLE Consistency Notes. Georgia Institute of Technology, p. 314, Eq. (6.1.7)\\
+(2) \text{https://en.wikipedia.org/wiki/Median}
+
+
+
+\end{document}
